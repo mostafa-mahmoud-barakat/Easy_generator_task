@@ -48,18 +48,20 @@ function SessionProbe() {
 }
 
 describe('authentication session', () => {
-  it('keeps the token in memory and clears private cache on logout', () => {
+  it('keeps the token for the tab and clears private cache on logout', () => {
     render(<SessionProbe />, { wrapper: Providers })
 
     expect(screen.getByText('signed-out')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Set session' }))
     expect(screen.getByText('signed-in')).toBeInTheDocument()
     expect(getAccessToken()).toBe('memory-token')
+    expect(sessionStorage.getItem('accessToken')).toBe('memory-token')
     expect(screen.getByText('cached')).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Clear session' }))
     expect(screen.getByText('signed-out')).toBeInTheDocument()
     expect(screen.getByText('empty')).toBeInTheDocument()
     expect(getAccessToken()).toBeNull()
+    expect(sessionStorage.getItem('accessToken')).toBeNull()
   })
 })

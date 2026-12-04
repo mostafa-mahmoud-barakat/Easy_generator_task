@@ -27,14 +27,14 @@ On macOS or Linux, use `cp .env.example .env`.
 
 `/` goes to sign-in when there is no session and to the application when there is one. Signed-out visits to `/application` return to sign-in. Signed-in visits to the auth pages return to the application.
 
-The access token stays in memory. Reloading the page clears it, so sign-in is required again. The token is not stored in `localStorage`.
+The access token stays in `sessionStorage` for this tab. Reloading the page keeps the session until the token expires or the person signs out. The token is not stored in `localStorage`.
 
 ## Manual check with the API
 
 1. Create an account. The app returns to sign-in and shows that the account is ready.
 2. Sign in. The application page says `Welcome to the application.`
-3. Reload the browser. The session is gone and sign-in is shown again.
-4. Sign in, then use Sign out. The profile text is gone.
+3. Reload the browser. The welcome page is still shown.
+4. Use Sign out. The profile text is gone and sign-in is shown again.
 5. Repeat signup with the same email and confirm the duplicate-email message.
 6. Sign in with a wrong password and confirm the generic credentials message.
 

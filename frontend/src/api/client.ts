@@ -9,15 +9,43 @@ declare module 'axios' {
   }
 }
 
+const ACCESS_TOKEN_KEY = 'accessToken'
+
+function readSessionToken(): string | null {
+  try {
+    return sessionStorage.getItem(ACCESS_TOKEN_KEY)
+  } catch {
+    return null
+  }
+}
+
+function writeSessionToken(token: string | null): void {
+  try {
+    if (token === null) {
+      sessionStorage.removeItem(ACCESS_TOKEN_KEY)
+    } else {
+      sessionStorage.setItem(ACCESS_TOKEN_KEY, token)
+    }
+  } catch {
+    return
+  }
+}
+
 let accessToken: string | null = null
 let unauthorizedHandler: (() => void) | null = null
 
 export function getAccessToken(): string | null {
+  if (accessToken !== null) {
+    return accessToken
+  }
+
+  accessToken = readSessionToken()
   return accessToken
 }
 
 export function setAccessToken(token: string | null): void {
   accessToken = token
+  writeSessionToken(token)
 }
 
 export function setUnauthorizedHandler(handler: (() => void) | null): void {

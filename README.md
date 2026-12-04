@@ -11,7 +11,7 @@ This repository was built for the Easygenerator full-stack technical assessment.
 - Argon2id password hashes and a short-lived HS256 JWT.
 - `GET /api/auth/me`, which requires that token.
 - An application page whose heading is exactly `Welcome to the application.`
-- Sign-out that drops the in-memory token and private cached profile.
+- Sign-out that revokes the server token and clears the browser session.
 - Helmet, CORS, and in-memory rate limits.
 - Swagger UI in development only.
 
@@ -27,7 +27,7 @@ Not included: a health endpoint, refresh tokens, password reset, email verificat
 | Client data | Axios, TanStack Query, React Hook Form, Zod |
 | Tests | Jest and Supertest on the API, Vitest and Testing Library on the client |
 
-The client path is component, custom hook, TanStack Query, API service, Axios, NestJS. The access token stays in memory. A reload requires sign-in again.
+The client path is component, custom hook, TanStack Query, API service, Axios, NestJS. The access token stays in `sessionStorage` for the open tab. A reload keeps the session until the token expires or the person signs out.
 
 ## Repository
 
@@ -101,7 +101,7 @@ npm run dev
 
 Open `http://localhost:5173/signup`, `http://localhost:5173/signin`, or `http://localhost:5173/application`.
 
-Run the API and the client in two terminals. Create an account, sign in, confirm the welcome heading, reload the page and sign in again, then sign out.
+Run the API and the client in two terminals. Create an account, sign in, confirm the welcome heading, reload the page and confirm the heading is still there, then sign out.
 
 ## Tests
 
@@ -115,7 +115,7 @@ npm run test:e2e
 npm run test:integration
 ```
 
-`npm test` does not connect to MongoDB. `npm run test:e2e` mocks Prisma. `npm run test:integration` runs only when `TEST_DATABASE_URL` names a database `easygenerator_test` that is not the development database. It deletes only the user that run created. If the variable is unset, the suite is skipped. Do not point it at the development database.
+`npm test` does not connect to MongoDB. `npm run test:e2e` mocks Prisma. `npm run test:integration` runs only when `TEST_DATABASE_URL` names a database `easygenerator_test` that is not the development database. It deletes only the user that run created. If the variable is unset, the suite is skipped. Do not point it at the development database. A local run against `easygenerator_test` passed.
 
 Frontend, from `frontend`:
 
@@ -131,20 +131,13 @@ Frontend tests mock HTTP. They do not start the API or MongoDB.
 
 `.github/workflows/ci.yml` runs on pushes and pull requests. One job installs the API with `npm ci`, generates the Prisma client, then builds, lints, and runs the unit and mocked HTTP tests. The other job does the same build, lint, and test steps for the client. Both cache npm from the committed lockfiles. The API job uses a local placeholder MongoDB URL and a placeholder JWT secret. It does not call Atlas and it does not run `npm run test:integration`.
 
-This workflow file has not been executed on GitHub yet. A green local run does not by itself mean the GitHub job has passed.
+GitHub Actions ran this workflow on the published `main` commit and the CI job completed successfully. Later pushes run it again.
 
 ## Security notes
 
-- Passwords are hashed with Argon2id. The API never returns `passwordHash`.
-- The JWT is not stored in `localStorage`.
-- CORS allows only the configured frontend origin. Rate limits are counted per process, not through `X-Forwarded-For`.
+- Passwords are hashed with Argon2id. The API never returns `passwordHash`. A password is not trimmed, and a space does not count as the required special character.
+- The access token is stored in `sessionStorage` for the current tab. It is not stored in `localStorage`. Sign-out removes it and clears the matching token id in MongoDB. There is no refresh token. When the access token expires, the person signs in again.
+- Signup returns 409 when the email is already registered, so the form can say that the address is taken. Sign-in uses one message for an unknown email and a wrong password.
+- CORS allows only the configured frontend origin. Rate limits are counted in this API process, not through `X-Forwarded-For`.
 - `.env` files are gitignored. Examples contain placeholders only.
-
-## Limitations
-
-- A reload clears the session. There is no refresh token.
-- Signup returns 409 when the email is already registered. Sign-in uses one message for an unknown email and a wrong password.
-- Rate-limit counters reset when the process restarts.
-- Real MongoDB integration stays skipped until `TEST_DATABASE_URL` is set to an isolated `easygenerator_test` database.
-- `npm audit` in `backend` still reports Prisma CLI advisories. The offered fix is Prisma 7, which was not applied. See `AI.md`.
-- The production client is split by route. The initial chunk is under Vite's 500 kB notice. React DOM remains most of that chunk.
+- Backend `npm audit` reports advisories in the Prisma 6 CLI. The suggested fix is Prisma 7, which was not applied. The running API uses `@prisma/client`. The decision is recorded in `AI.md`.
